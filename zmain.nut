@@ -1,3 +1,5 @@
+::ROOT <- getroottable()
+
 function Include( file, scope = null, prefix = "zombiegame/" ) {
 
     if ( !scope )
