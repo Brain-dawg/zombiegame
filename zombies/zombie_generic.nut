@@ -17,6 +17,7 @@ class BasicZombie {
 	MAX_THREAT_DISTANCE = 256*256
 	MIN_THREAT_DISTANCE = 96*96
 	MAX_RECOMPUTE_TIME  = 5.0
+	MIN_RECOMPUTE_TIME  = 0.1
 
     name            = "Zombie"
     description     = "A basic zombie"
@@ -210,11 +211,11 @@ class BasicZombie {
 
 	function IsThreatVisible( target ) 		{ return threat_visible = ( IsInFieldOfView( target ) && IsVisible( target ) ), threat_visible }
 
-	function GetThreatDistance( target ) 	{ return ( ( target.GetOrigin() || Vector() ) - cur_pos ).Length() }
+	function GetThreatDistance( target ) 	{ return ( ( target instanceof Vector ? target : ( target.GetOrigin() || Vector() ) ) - cur_pos ).Length() }
 
-    function GetThreatDistance2D( target ) 	{ return ( ( target.GetOrigin() || Vector() ) - cur_pos ).Length2D() }
+    function GetThreatDistance2D( target ) 	{ return ( ( target instanceof Vector ? target : ( target.GetOrigin() || Vector() ) ) - cur_pos ).Length2D() }
 
-	function GetThreatDistanceSqr( target ) { return ( ( target.GetOrigin() || Vector() ) - cur_pos ).LengthSqr() }
+	function GetThreatDistanceSqr( target ) { return ( ( target instanceof Vector ? target : ( target.GetOrigin() || Vector() ) ) - cur_pos ).LengthSqr() }
 
 	function IsCurThreatVisible() 			{ return threat_visible = ( IsInFieldOfView( threat ) && IsVisible( threat ) ), threat_visible }
 
@@ -223,6 +224,20 @@ class BasicZombie {
 	function GetCurThreatDistanceSqr() 		{ return ( ( threat_pos || Vector() ) - ( cur_pos || Vector() ) ).LengthSqr() }
 
 	function GetCurThreatDistanceSqr2D() 	{ return ( ( threat_pos || Vector() ) - ( cur_pos || Vector() ) ).Length2DSqr() }
+
+	function SetPathRecomputeTime( recompute_time, absolute = false ) {
+
+		if ( absolute )
+			return path_recompute_time = recompute_time
+
+		if ( recompute_time < MIN_RECOMPUTE_TIME )
+			recompute_time = MIN_RECOMPUTE_TIME
+
+		if ( recompute_time > MAX_RECOMPUTE_TIME )
+			recompute_time = MAX_RECOMPUTE_TIME
+
+		return path_recompute_time = recompute_time
+	}
 
 	function FindClosestThreat( min_dist, must_be_visible = true ) {
 
@@ -280,7 +295,7 @@ class BasicZombie {
 		threat_time 	   = time
 		threat_behind_time = time + 0.5
 
-		path_recompute_time = time + ( MAX_RECOMPUTE_TIME * 0.5 )
+		SetPathRecomputeTime( time + ( MAX_RECOMPUTE_TIME * 0.5 ) )
 
 		wandering 		   = false
 	}
@@ -386,7 +401,7 @@ class BasicZombie {
 
 		else if ( stucktime > 1.0 ) {
 
-			path_recompute_time = time + 10.0
+			SetPathRecomputeTime( time + 10.0, true )
 			local area = base_ent.GetLastKnownArea()
 
 			if ( !area ) {
@@ -477,7 +492,7 @@ class BasicZombie {
 		path_points.clear()
 		path_index = null
 		path_count = 0
-		path_recompute_time = 0
+		SetPathRecomputeTime( 0.0, true )
 	}
 
 	function UpdatePath( target_pos, no_corners = false, move = false, lookat = false ) {
@@ -617,10 +632,8 @@ class BasicZombie {
 			}
 
 			// Base recompute off distance to target
-			// Every 500hu away increase our recompute time by 0.1s
-			local path_recompute_mod = 0.1 * ( dist_to_target / 250000 ) // 500^2 = 250000
-
-			path_recompute_time = time + ( path_recompute_mod > MAX_RECOMPUTE_TIME ? MAX_RECOMPUTE_TIME : path_recompute_mod )
+			// Every 500hu^2 away increase our recompute time by 0.1s
+			SetPathRecomputeTime( time + ( 0.1 * ( dist_to_target / 250000 ) ) )
 		}
 
 		if ( path_index == null )
@@ -737,7 +750,7 @@ class BasicZombie {
 
 		SetThreat( null )
 		UpdatePath( wander_pos, false )
-		path_recompute_time = time + ( MAX_RECOMPUTE_TIME * 2 )
+		SetPathRecomputeTime( time + ( MAX_RECOMPUTE_TIME * 2 ), true )
 	}
 
 	function MoveToThreat( lookat = true, turnrate_min = 600, turnrate_max = 1500 ) {
@@ -764,7 +777,7 @@ class BasicZombie {
 
 			locomotion.Approach( TryAvoidObstacles( threat_pos ), 1.0 )
 			ResetPath()
-			path_recompute_time = time + 1.0
+			SetPathRecomputeTime( time + 1.0 )
 			return
 		}
 
