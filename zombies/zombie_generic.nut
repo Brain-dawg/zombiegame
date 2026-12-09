@@ -137,7 +137,7 @@ class BasicZombie {
 		this.path_goalpoint 	 = Vector()
 		this.path_recompute_time = 0.0
 		this.stucktime			 = 0.0
-		this.path_debug			 = true
+		this.path_debug			 = false
 		this.trace_debug		 = false
 		this.wandering 		 	 = false
 		this.spawn_pos		 	 = Vector()
