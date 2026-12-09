@@ -22,7 +22,7 @@ class BasicZombie {
     name            = "Zombie"
     description     = "A basic zombie"
     model           = "models/player/heavy.mdl"
-    health          = 100
+    health          = 50
     speed           = 300
     damage          = 5
     attack_cooldown = 0.8
